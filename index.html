@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Chatbot with n8n</title>
+  <style>
+    #chat {
+      width: 400px;
+      margin: 20px auto;
+      border: 1px solid #ccc;
+      padding: 10px;
+      font-family: Arial, sans-serif;
+    }
+    #messages {
+      height: 300px;
+      overflow-y: auto;
+      border: 1px solid #ddd;
+      padding: 5px;
+      margin-bottom: 10px;
+    }
+    input[type="text"] {
+      width: 300px;
+      padding: 8px;
+    }
+    button {
+      padding: 8px 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="chat">
+    <div id="messages"></div>
+    <input type="text" id="userInput" placeholder="Type your message" />
+    <button onclick="sendMessage()">Send</button>
+  </div>
+
+  <script>
+    async function sendMessage() {
+      const inputElement = document.getElementById("userInput");
+      const input = inputElement.value.trim();
+      if (!input) return;
+
+      appendMessage("You", input);
+      inputElement.value = "";
+      inputElement.disabled = true;
+
+      try {
+        const response = await fetch('https://n8n-2f1r.onrender.com/webhook/926fd08a-4a90-4133-a0db-de24e6b4e173', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message: input })
+        });
+
+        // Parse JSON response
+        const data = await response.json();
+
+        // n8n responds with an array, so access the first object's reply property
+        const botReply = data[0]?.reply || "Sorry, no response from bot.";
+
+        appendMessage("Bot", botReply);
+      } catch (error) {
+        appendMessage("Bot", "Error connecting to chatbot.");
+        console.error("Error:", error);
+      } finally {
+        inputElement.disabled = false;
+        inputElement.focus();
+      }
+    }
+
+    function appendMessage(sender, text) {
+      const messages = document.getElementById("messages");
+      messages.innerHTML += `<p><strong>${sender}:</strong> ${text}</p>`;
+      messages.scrollTop = messages.scrollHeight;
+    }
+  </script>
+</body>
+</html>
